@@ -1,0 +1,14 @@
+body {
+  background-color: #0b1015;
+  color: #f8f9fa;
+}
+
+.card {
+  background-color: #161b22;
+  border-color: #21262d;
+}
+
+.table-dark {
+  --bs-table-bg: #0d1117;
+}
+

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Inscription{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-5">
+    <div class="card">
+      <div class="card-header">Créer un compte</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          {{ form|crispy }}
+          <button type="submit" class="btn btn-primary w-100 mt-2">S'inscrire</button>
+        </form>
+        <p class="mt-3 small text-center">
+          Déjà un compte ? <a href="{% url 'accounts:login' %}">Connexion</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+

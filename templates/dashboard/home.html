@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Trading IA{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-12 col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Statut du compte</div>
+      <div class="card-body">
+        <p><strong>Solde :</strong> {{ account_status.balance }}</p>
+        <p><strong>Positions ouvertes :</strong> {{ account_status.open_trades }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Contrôle IA</span>
+        <form method="post" action="{% url 'dashboard:start_ia' %}" class="d-flex align-items-center gap-2">
+          {% csrf_token %}
+          <div class="row g-2 mb-0">
+            <div class="col-6 col-md-3">
+              <label class="form-label">Paire</label>
+              <select class="form-select form-select-sm" name="symbol">
+                <option value="EURUSD" {% if current_symbol == "EURUSD" %}selected{% endif %}>EURUSD</option>
+                <option value="BTCUSDT" {% if current_symbol == "BTCUSDT" %}selected{% endif %}>BTCUSDT</option>
+              </select>
+            </div>
+            <div class="col-6 col-md-3">
+              <label class="form-label">Timeframe</label>
+              <select class="form-select form-select-sm" name="timeframe">
+                <option value="M1" {% if current_timeframe == "M1" %}selected{% endif %}>M1</option>
+                <option value="M5" {% if current_timeframe == "M5" %}selected{% endif %}>M5</option>
+                <option value="M15" {% if current_timeframe == "M15" %}selected{% endif %}>M15</option>
+                <option value="H1" {% if current_timeframe == "H1" %}selected{% endif %}>H1</option>
+                <option value="H4" {% if current_timeframe == "H4" %}selected{% endif %}>H4</option>
+              </select>
+            </div>
+          </div>
+          <div class="btn-group ms-2">
+            <button type="submit" class="btn btn-success btn-sm">START</button>
+            <button type="button" class="btn btn-danger btn-sm">STOP</button>
+          </div>
+        </form>
+      </div>
+      <div class="card-body">
+        <canvas id="candlestickChart" height="120"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mt-2">
+  <div class="col-12 col-lg-8">
+    <div class="card">
+      <div class="card-header">Historique des 20 derniers trades</div>
+      <div class="card-body table-responsive">
+        <table class="table table-sm table-dark align-middle">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Paire</th>
+              <th>Type</th>
+              <th>Volume</th>
+              <th>Entrée</th>
+              <th>Sortie</th>
+              <th>Profit</th>
+              <th>Statut</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in trades %}
+            <tr>
+              <td>{{ t.opened_at }}</td>
+              <td>{{ t.pair.symbol }}</td>
+              <td>{{ t.trade_type|upper }}</td>
+              <td>{{ t.volume|floatformat:2 }}</td>
+              <td>{{ t.entry_price|floatformat:5 }}</td>
+              <td>{{ t.exit_price|default:"-" }}</td>
+              <td class="{% if t.profit and t.profit > 0 %}text-success{% elif t.profit and t.profit < 0 %}text-danger{% endif %}">
+                {{ t.profit|default:"-" }}
+              </td>
+              <td>{{ t.get_status_display }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="8" class="text-center">Aucun trade pour le moment.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card">
+      <div class="card-header">Dernier rapport quotidien</div>
+      <div class="card-body">
+        {% if latest_report %}
+        <pre class="small text-wrap">{{ latest_report.content }}</pre>
+        {% else %}
+        <p class="text-muted">Aucun rapport disponible.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const ctx = document.getElementById('candlestickChart');
+  if (ctx) {
+    const labels = {{ chart_labels|safe|default:"[]" }};
+    const data = {{ chart_data|safe|default:"[]" }};
+
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Prix',
+          data: data,
+          borderColor: 'rgba(75, 192, 192, 1)',
+          borderWidth: 1,
+          pointRadius: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          x: { display: true },
+          y: { display: true }
+        }
+      }
+    });
+  }
+</script>
+{% endblock %}
+
